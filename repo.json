@@ -1,0 +1,8 @@
+{
+  "name": "Anilab Cloudstream Repo",
+  "description": "Anilab / AniLab2 - full catalogue, SUB & DUB",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/Pujan1306/AnilabRepo/builds/plugins.json"
+  ]
+}
