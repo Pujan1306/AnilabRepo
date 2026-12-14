@@ -8,7 +8,7 @@ separate SUB and DUB episodes, and a populated home page.
 In Cloudstream, open **Settings → Extensions → Add repository** and paste:
 
 ```
-https://raw.githubusercontent.com/Pujan1306/AnilabRepo/builds/plugins.json
+https://raw.githubusercontent.com/Pujan1306/AnilabRepo/main/repo.json
 ```
 
 Then install **AnilabProvider** and enable the provider.
