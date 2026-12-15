@@ -99,7 +99,16 @@ class AnilabProvider : MainAPI() {
         search(query, 1)?.items?.take(8)
 
     override suspend fun load(url: String): LoadResponse? {
-        val postId = url.filter { it.isDigit() }.toLongOrNull() ?: return null
+        // Cloudstream prefixes provider-relative URLs with mainUrl, so take the
+        // last id in the URL instead of gluing together every digit (which used
+        // to turn anilab2.org/1000003124 into 21000003124).
+        val postId = Regex("""\d{9,}""")
+            .findAll(url)
+            .lastOrNull()
+            ?.value
+            ?.toLongOrNull()
+            ?.toPostId()
+            ?: return null
         val post = getPost(postId)
 
         val episodesDto = try {

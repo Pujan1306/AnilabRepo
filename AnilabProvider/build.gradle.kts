@@ -1,4 +1,4 @@
-﻿version = 1
+﻿version = 2
 
 cloudstream {
     description = "Anilab / AniLab2 - full catalogue, SUB & DUB"

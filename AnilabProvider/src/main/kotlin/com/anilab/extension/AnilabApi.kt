@@ -52,11 +52,12 @@ internal suspend fun getPostItems(
 ): List<PostItemDto> = parsePostList(getNode(path, params))
 
 internal suspend fun getPost(id: Long): PostDto {
-    postCache.get(id)?.let { return it }
+    val postId = id.toPostId()
+    postCache.get(postId)?.let { return it }
     return fetchSemaphore.withPermit {
-        postCache.get(id) ?: parsePost(
-            getNode("post", mapOf("id" to id.toString()))
-        ).also { postCache.put(id, it) }
+        postCache.get(postId) ?: parsePost(
+            getNode("post", mapOf("id" to postId.toString()))
+        ).also { postCache.put(postId, it) }
     }
 }
 

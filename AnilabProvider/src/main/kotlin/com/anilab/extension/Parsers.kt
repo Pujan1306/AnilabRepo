@@ -10,6 +10,18 @@ import com.lagradost.cloudstream3.mapper
  * regardless of the Kotlin metadata version the Cloudstream app ships.
  */
 
+/*
+ * Some catalogue endpoints return ids with a "2" prefix (for example
+ * 21000004511 for post 1000004511). The website strips that prefix before
+ * calling /post, so do the same here.
+ */
+internal fun Long.toPostId(): Long =
+    if (this in 20_000_000_000L until 30_000_000_000L) {
+        this - 20_000_000_000L
+    } else {
+        this
+    }
+
 internal fun parseHome(node: JsonNode): HomeDto = HomeDto(
     featured = node.obj("featured")?.toPostDto(),
     sections = node.array("sections").map { it.toSectionDto() },
@@ -26,7 +38,7 @@ internal fun parsePostList(node: JsonNode): List<PostItemDto> =
 internal fun parsePost(node: JsonNode): PostDto = node.toPostDto()
 
 private fun JsonNode.toPostDto(): PostDto = PostDto(
-    id = long("id") ?: 0,
+    id = (long("id") ?: 0).toPostId(),
     type = text("type"),
     title = text("title").orEmpty(),
     poster = text("poster"),
@@ -43,13 +55,13 @@ private fun JsonNode.toPostDto(): PostDto = PostDto(
 )
 
 private fun JsonNode.toPostItemDto(): PostItemDto = PostItemDto(
-    id = long("id") ?: 0,
+    id = (long("id") ?: 0).toPostId(),
     poster = text("poster"),
     age = text("age"),
 )
 
 private fun JsonNode.toSeasonRefDto(): SeasonRefDto = SeasonRefDto(
-    id = long("id") ?: 0,
+    id = (long("id") ?: 0).toPostId(),
     title = text("title"),
     poster = text("poster"),
     number = double("number"),
