@@ -1,11 +1,17 @@
 ﻿package com.anilab.extension
 
+import com.lagradost.cloudstream3.ErrorLoadingException
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
 import okio.Buffer
+import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.concurrent.TimeUnit
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.math.abs
@@ -113,14 +119,25 @@ private fun hexToBytes(hex: String): ByteArray =
 
 internal val kyotoClient: okhttp3.OkHttpClient = okhttp3.OkHttpClient.Builder()
     .addInterceptor(KyotoSigner())
-    .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
-    .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+    // The default dispatcher only allows 5 simultaneous calls per host, which
+    // serialises multi-server link loading. Allow the whole server list to be
+    // resolved in parallel.
+    .dispatcher(
+        okhttp3.Dispatcher().apply {
+            maxRequests = 64
+            maxRequestsPerHost = 24
+        }
+    )
+    .connectionPool(okhttp3.ConnectionPool(32, 5, TimeUnit.MINUTES))
+    .connectTimeout(20, TimeUnit.SECONDS)
+    .readTimeout(45, TimeUnit.SECONDS)
+    .callTimeout(45, TimeUnit.SECONDS)
     .build()
 
 internal suspend fun kyotoPost(
     path: String,
     fields: Map<String, String>
-): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+): String {
     val body = okhttp3.FormBody.Builder().apply {
         fields.forEach { (k, v) -> add(k, v) }
     }.build()
@@ -130,16 +147,44 @@ internal suspend fun kyotoPost(
         .post(body)
         .build()
 
-    kyotoClient.newCall(request).execute().use { resp ->
-        val text = resp.body?.string().orEmpty()
-        if (!resp.isSuccessful) {
-            throw com.lagradost.cloudstream3.ErrorLoadingException(
-                "Kyoto $path HTTP ${resp.code}: ${text.take(300)}"
-            )
-        }
-        if (text.isBlank()) {
-            throw com.lagradost.cloudstream3.ErrorLoadingException("Kyoto $path empty body")
-        }
-        text
+    // Enqueue instead of execute so coroutine timeouts (and page navigation)
+    // can actually cancel an in-flight Kyoto request.
+    return suspendCancellableCoroutine { continuation ->
+        val call = kyotoClient.newCall(request)
+        continuation.invokeOnCancellation { runCatching { call.cancel() } }
+
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                if (continuation.isCancelled) return
+                continuation.resumeWith(
+                    Result.failure(
+                        ErrorLoadingException(
+                            "Kyoto $path failed: ${e.message ?: e.javaClass.simpleName}"
+                        )
+                    )
+                )
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                response.use { resp ->
+                    if (continuation.isCancelled) return
+
+                    val text = resp.body?.string().orEmpty()
+                    when {
+                        !resp.isSuccessful -> continuation.resumeWith(
+                            Result.failure(
+                                ErrorLoadingException("Kyoto $path HTTP ${resp.code}: ${text.take(300)}")
+                            )
+                        )
+
+                        text.isBlank() -> continuation.resumeWith(
+                            Result.failure(ErrorLoadingException("Kyoto $path empty body"))
+                        )
+
+                        else -> continuation.resumeWith(Result.success(text))
+                    }
+                }
+            }
+        })
     }
 }

@@ -1,7 +1,7 @@
-﻿version = 2
+﻿version = 3
 
 cloudstream {
-    description = "Anilab / AniLab2 - full catalogue, SUB & DUB"
+    description = "Anilab / AniLab2 - full catalogue, SUB & DUB, smart next-season picks & fast cache"
     authors = listOf("Void")
     status = 1
     tvTypes = listOf("Anime", "AnimeMovie", "Movie", "OVA", "NSFW")

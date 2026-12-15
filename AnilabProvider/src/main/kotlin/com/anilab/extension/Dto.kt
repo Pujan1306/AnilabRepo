@@ -67,6 +67,11 @@ data class EpisodeDto(
     val name: String? = null,
     val number: String = "0",
     val filler: Boolean = false,
+    val description: String? = null,
+    val date: String? = null,
+    val image: String? = null,
+    val runtime: String? = null,
+    val score: String? = null,
     val servers: List<ServerDto>? = null,
 )
 
