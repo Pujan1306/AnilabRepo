@@ -1,0 +1,48 @@
+[
+    {
+        "iconUrl": "https://anilab2.org/favicon.ico",
+        "fileHash": "sha256-991f349b0eb814fda09d36d7b1c9ebedbaa279fb0d8e8069b849ccf921a4fa54",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Pujan1306/AnilabRepo",
+        "fileSize": 126746,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Void"
+        ],
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "Movie",
+            "OVA",
+            "NSFW"
+        ],
+        "version": 5,
+        "internalName": "AnilabProvider",
+        "description": "Anilab / AniLab2 - full catalogue, SUB & DUB, smart next-season picks, fast cache & optional DubbingV3 AI dub track (install engine in settings)",
+        "url": "https://raw.githubusercontent.com/Pujan1306/AnilabRepo/builds/AnilabProvider.cs3",
+        "name": "AnilabProvider"
+    },
+    {
+        "iconUrl": "https://donghualand.com/icons/Icon-192.png",
+        "fileHash": "sha256-6474849ffc1662e960ae74dfb674ff516a8cefbfa622d3781d9699d628af7690",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Pujan1306/AnilabRepo",
+        "fileSize": 114366,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Void"
+        ],
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "Movie"
+        ],
+        "version": 4,
+        "internalName": "DonghuaLandProvider",
+        "description": "Donghua Land - full 3D donghua catalogue, Netflix-style rows, next-season picks, fast links & optional DubbingV3 AI dub track (install engine in settings)",
+        "url": "https://raw.githubusercontent.com/Pujan1306/AnilabRepo/builds/DonghuaLandProvider.cs3",
+        "name": "DonghuaLandProvider"
+    }
+]
