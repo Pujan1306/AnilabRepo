@@ -22,14 +22,66 @@ providers you want.
 You can also download `AnilabProvider.cs3` or `DonghuaLandProvider.cs3` from
 the `builds` branch and use **Install from storage**.
 
+## Install the DubbingV3 engine from inside Cloudstream
+
+Both extensions ship a **DubbingV3 engine** settings dialog (settings icon
+next to the plugin in **Settings → Extensions**). It shows the installed engine
+version and live bridge health and can download, verify and install the engine
+APK, then let DubbingV3 set up its model packs and start the bridge:
+
+1. Tap the settings icon on **AnilabProvider** (v5) or **DonghuaLandProvider**
+   (v4).
+2. Tap **Download & install engine (135.4 MB)** → **Download**. The extension
+   downloads the pinned engine release `dubbingv3-v0.2.0` asset
+   `dubbingv3-0.2.0.apk` (**135,360,249 bytes**, SHA-256
+   `a3b3e139731b57ceac217a0b670cecd2877943688f88691182315004bcffa840`) from
+   `https://github.com/Pujan1306/AnilabRepo/releases/download/dubbingv3-v0.2.0/dubbingv3-0.2.0.apk`
+   into Cloudstream's cache. The exact size and SHA-256 are verified before
+   Android's installer is opened, and a previously verified cached copy is
+   reused without re-downloading.
+3. If Android has not allowed installs from Cloudstream yet, tap **Open
+   settings**, enable **Allow from this source**, then return to Cloudstream and
+   install again. Android's package installer asks to install or update
+   **DubbingV3**.
+4. Back in the dialog, tap **Set up packs & start bridge**. DubbingV3 opens
+   with its own confirmation, downloads any missing model packs (SHA-256
+   verified, sequentially, keeping a 128 MB storage reserve) and starts the
+   localhost bridge. Wait for **DubbingV3 is ready**.
+
+- **Anilab packs (530.6 MB):** `kokoro-82m-litert-cpu` (294.8 MB) +
+  `opus-mt-ja-en` (235.8 MB).
+- **Donghua Land packs (543.9 MB):** `kokoro-82m-litert-cpu` (294.8 MB) +
+  `opus-mt-zh-en` (249.1 MB).
+- Other dialog actions: **Model packs & bridge settings** opens DubbingV3's
+  Models screen, **Open DubbingV3** opens the app, and **Open release page
+  (manual install)** is the fallback.
+- The engine app downloads its own packs after the deep link because Android
+  11+ does not allow the extension to write into DubbingV3's external files
+  directory. No model weights are bundled in the `.cs3` or the APK.
+- The APK is debug-signed for sideloading (minSdk 28, targetSdk 35,
+  `arm64-v8a` + `x86_64`), not a Play Store release. A device with an existing
+  DubbingV3 signed by a different key needs that app uninstalled first.
+- The pinned engine constants live in `EngineSetup.kt` in both provider
+  modules; a future engine version must update both copies and upload the
+  matching GitHub release asset.
+
+Verified on an x86_64 Android 15 (API 35) emulator with Cloudstream
+4.7.0-PRE: local plugin load, dialog engine/bridge status, unknown-sources
+prompt, update and fresh install through Cloudstream's FileProvider,
+cached-APK reuse, single/sequential/fresh pack downloads from the setup deep
+link, and bridge `/v1/health` HTTP 200. Not yet verified: real playback of the
+attached AI audio track inside a player on a phone/TV, an Android bridge job
+driven end-to-end by the extension, and ARM64/TV hardware.
+
 ## AI Dub via DubbingV3 (optional, local bridge)
 
 Both providers can attach an AI-generated dub to the original links as an
 extra audio track when the free **DubbingV3** companion is running on the same
 device (Android/TV app) or on your PC (`python -m dubbingv3 serve`):
 
-1. Start the bridge: open the DubbingV3 app and tap **Start Cloudstream
-   bridge**, or run `python -m dubbingv3 serve` on the PC. Both listen on
+1. Start the bridge: use the extension dialog's **Set up packs & start bridge**
+   (see above), open the DubbingV3 app and tap **Start Cloudstream bridge**, or
+   run `python -m dubbingv3 serve` on the PC. All listen on
    `http://127.0.0.1:47653`.
 2. Open an episode in Cloudstream and pick a stream link.
 3. The extension submits a deterministic job for that episode
