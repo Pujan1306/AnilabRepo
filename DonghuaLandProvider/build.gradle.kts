@@ -1,7 +1,7 @@
-version = 2
+version = 3
 
 cloudstream {
-    description = "Donghua Land - full 3D donghua catalogue, Netflix-style rows, next-season picks & fast links"
+    description = "Donghua Land - full 3D donghua catalogue, Netflix-style rows, next-season picks, fast links & optional DubbingV3 AI dub track"
     authors = listOf("Void")
     status = 1
     tvTypes = listOf("Anime", "AnimeMovie", "Movie")

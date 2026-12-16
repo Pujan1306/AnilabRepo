@@ -231,6 +231,10 @@ class DonghuaLandProvider : MainAPI() {
             ?: return false
         if (slug.isBlank()) return false
 
+        // A closed bridge port fails instantly, so probing it never delays the
+        // original link resolution.
+        val dubHealth = DubBridge.is_available()
+
         val episode = try {
             DonghuaApi.episodes(slug).firstOrNull { it.number == number }
                 ?: DonghuaApi.episodes(slug, force = true).firstOrNull { it.number == number }
@@ -262,8 +266,23 @@ class DonghuaLandProvider : MainAPI() {
         val emitMutex = Mutex()
         val seenLinks = HashSet<String>()
         val seenSubtitles = HashSet<String>()
+        val emittedLinks = ArrayList<ExtractorLink>()
+        val collectedSubtitles = ArrayList<SubtitleFile>()
+        var seriesTitle = slug
+        var episodeLabel = episode.title?.takeIf { it.isNotBlank() } ?: "Episode $number"
 
         coroutineScope {
+            // Cached catalogue title for the bridge job label; never delays links.
+            val metadata = if (dubHealth) async {
+                try {
+                    DonghuaApi.catalog().firstOrNull { it.id.equals(slug, ignoreCase = true) }
+                        ?.title
+                        ?.takeIf { it.isNotBlank() }
+                } catch (t: Throwable) {
+                    if (t is CancellationException) throw t
+                    null
+                }
+            } else null
             servers.map { server ->
                 async {
                     val resolved = withTimeoutOrNull(35_000) {
@@ -285,18 +304,44 @@ class DonghuaLandProvider : MainAPI() {
                     emitMutex.withLock {
                         resolved.links.forEach { link ->
                             if (seenLinks.add(link.url)) {
+                                emittedLinks += link
                                 callback(link)
                                 emitted = true
                             }
                         }
                         resolved.subtitles.forEach { subtitle ->
                             if (seenSubtitles.add(subtitle.url)) {
+                                collectedSubtitles += subtitle
                                 subtitleCallback(subtitle)
                             }
                         }
                     }
                 }
             }.awaitAll()
+            if (metadata != null) {
+                val resolvedTitle = withTimeoutOrNull(6_000) { metadata.await() }
+                if (!resolvedTitle.isNullOrBlank()) seriesTitle = resolvedTitle
+            }
+        }
+
+        if (emitted && dubHealth) {
+            try {
+                DubBridge.attach_dub(
+                    provider = DubBridge.PROVIDER_DONGHUALAND,
+                    profile = "donghua",
+                    stable_series_id = slug,
+                    series = seriesTitle,
+                    episode = episodeLabel,
+                    episode_id = number.toString(),
+                    preferred_source_language = "zh",
+                    links = emittedLinks,
+                    subtitles = collectedSubtitles,
+                    subtitle_callback = subtitleCallback,
+                )
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                // Any bridge failure leaves the original links/subtitles only.
+            }
         }
 
         return emitted

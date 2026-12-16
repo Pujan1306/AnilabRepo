@@ -22,6 +22,43 @@ providers you want.
 You can also download `AnilabProvider.cs3` or `DonghuaLandProvider.cs3` from
 the `builds` branch and use **Install from storage**.
 
+## AI Dub via DubbingV3 (optional, local bridge)
+
+Both providers can attach an AI-generated dub to the original links as an
+extra audio track when the free **DubbingV3** companion is running on the same
+device (Android/TV app) or on your PC (`python -m dubbingv3 serve`):
+
+1. Start the bridge: open the DubbingV3 app and tap **Start Cloudstream
+   bridge**, or run `python -m dubbingv3 serve` on the PC. Both listen on
+   `http://127.0.0.1:47653`.
+2. Open an episode in Cloudstream and pick a stream link.
+3. The extension submits a deterministic job for that episode
+   (`provider + series + episode + languages`). On the first open, original
+   links play immediately while the bridge translates (beam search + quality
+   gate) and synthesizes speech in the background.
+4. Open the episode's links again once the job is ready (or immediately if it
+   was already cached). Links now carry a second audio track labelled with the
+   target language (`eng` / `hin` ISO 639-2), plus the translated subtitle when
+   the source subtitle was Japanese or Chinese. The original video and original
+   audio are untouched.
+
+- **Source subtitles**: Japanese preferred on Anilab, Chinese preferred on
+  Donghua Land; when only English subtitles exist the bridge reads the official
+  English subtitle as an `en -> en` dub. Target is English by default.
+- **Original audio fallback**: any cue rejected by the quality gate or failed
+  during synthesis is left out of the translated subtitle and dub; the PC
+  bridge mixes untouched original audio into those windows of the M4A. The
+  Android bridge exports a dub-only M4A and keeps the original stream as a
+  separate Cloudstream audio track.
+- **Graceful failure**: if the bridge is offline, returns an error, times out,
+  or the Cloudstream build lacks `ExtractorLink.audioTracks`, the providers
+  emit exactly the original links and subtitles and never fail the episode.
+- **Jobs**: `POST /v1/jobs`, `GET /v1/jobs/<id>`, `GET /v1/health`,
+  `GET /v1/jobs/<id>/audio.m4a`, `GET /v1/jobs/<id>/translated.srt` (Range
+  supported). Results persist under the bridge data directory. Set
+  `DubBridge.TOKEN` in both `DubBridge.kt` files if you run the PC bridge with
+  `--token`.
+
 ## Does the repo keep watch history?
 
 No — and it does not need to. **Cloudstream stores watch history, resume

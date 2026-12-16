@@ -354,6 +354,11 @@ class AnilabProvider : MainAPI() {
         if (parts.size != 3) return false
         val (postId, episodeId, mode) = parts
 
+        // AI dub is offered on original-audio (SUB) entries only: DUB entries
+        // already carry an official English audio track. A closed bridge port
+        // fails instantly, so this probe adds no visible delay.
+        val dubHealth = mode == "sub" && DubBridge.is_available()
+
         val servers = getServers(postId, episodeId)
         val filtered = servers
             .filter { it.id.isNotBlank() }
@@ -365,8 +370,35 @@ class AnilabProvider : MainAPI() {
         val emitMutex = Mutex()
         val seenLinks = HashSet<String>()
         val seenSubs = HashSet<String>()
+        val emittedLinks = ArrayList<ExtractorLink>()
+        val collectedSubtitles = ArrayList<SubtitleFile>()
+        var seriesTitle = "Anilab $postId"
+        var episodeLabel = "Episode $episodeId"
 
         coroutineScope {
+            // Cached metadata for the bridge job label; never delays links.
+            val metadata = if (dubHealth) async {
+                val title = try {
+                    postId.toLongOrNull()?.let { getPost(it).title }
+                } catch (t: Throwable) {
+                    if (t is CancellationException) throw t
+                    null
+                }
+                val label = try {
+                    postId.toLongOrNull()?.let { pid ->
+                        getEpisodes(pid).list.orEmpty()
+                            .firstOrNull { it.id == episodeId }
+                            ?.let { ep ->
+                                ep.name?.takeIf { it.isNotBlank() } ?: "Episode ${ep.number}"
+                            }
+                    }
+                } catch (t: Throwable) {
+                    if (t is CancellationException) throw t
+                    null
+                }
+                (title?.takeIf { it.isNotBlank() } ?: "Anilab $postId") to
+                    (label?.takeIf { it.isNotBlank() } ?: "Episode $episodeId")
+            } else null
             filtered.map { server ->
                 async {
                     // Bound each server so one dead host cannot keep the player's
@@ -379,16 +411,47 @@ class AnilabProvider : MainAPI() {
                     emitMutex.withLock {
                         resolved.first.forEach { link ->
                             if (seenLinks.add(link.url)) {
+                                emittedLinks += link
                                 callback(link)
                                 emitted = true
                             }
                         }
                         resolved.second.forEach { subtitle ->
-                            if (seenSubs.add(subtitle.url)) subtitleCallback(subtitle)
+                            if (seenSubs.add(subtitle.url)) {
+                                collectedSubtitles += subtitle
+                                subtitleCallback(subtitle)
+                            }
                         }
                     }
                 }
             }.awaitAll()
+            if (metadata != null) {
+                val resolvedMetadata = withTimeoutOrNull(6_000) { metadata.await() }
+                if (resolvedMetadata != null) {
+                    seriesTitle = resolvedMetadata.first
+                    episodeLabel = resolvedMetadata.second
+                }
+            }
+        }
+
+        if (emitted && dubHealth) {
+            try {
+                DubBridge.attach_dub(
+                    provider = DubBridge.PROVIDER_ANILAB,
+                    profile = "anime",
+                    stable_series_id = postId,
+                    series = seriesTitle,
+                    episode = episodeLabel,
+                    episode_id = episodeId,
+                    preferred_source_language = "ja",
+                    links = emittedLinks,
+                    subtitles = collectedSubtitles,
+                    subtitle_callback = subtitleCallback,
+                )
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                // Any bridge failure leaves the original links/subtitles only.
+            }
         }
 
         return emitted

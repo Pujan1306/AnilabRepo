@@ -1,6 +1,6 @@
 {
   "name": "Anilab & Donghua Land Cloudstream Repo",
-  "description": "Anilab + Donghua Land - full catalogues, SUB & DUB, Netflix-style home, next-season picks & fast cache",
+  "description": "Anilab + Donghua Land - full catalogues, SUB & DUB, Netflix-style home, next-season picks, fast cache & optional DubbingV3 AI dub track",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/Pujan1306/AnilabRepo/builds/plugins.json"
