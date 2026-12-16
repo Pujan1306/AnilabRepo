@@ -1,7 +1,12 @@
-# Anilab Cloudstream Extension
+# Anilab & Donghua Land Cloudstream Extensions
 
-Cloudstream 3 provider for [Anilab](https://anilab2.org), with the full catalogue,
-separate SUB and DUB episodes, smart recommendations and a populated home page.
+Cloudstream 3 providers for [Anilab](https://anilab2.org) and
+[Donghua Land](https://donghualand.com):
+
+- **Anilab** — full catalogue, separate SUB and DUB episodes, smart
+  recommendations and a populated home page.
+- **Donghua Land** — complete 3D donghua catalogue with a Netflix-style home
+  page, next-season picks and fast, subtitle-ready links.
 
 ## Install
 
@@ -11,10 +16,11 @@ In Cloudstream, open **Settings → Extensions → Add repository** and paste:
 https://raw.githubusercontent.com/Pujan1306/AnilabRepo/main/repo.json
 ```
 
-Then install **AnilabProvider** and enable the provider.
+Then install **AnilabProvider** and/or **DonghuaLandProvider** and enable the
+providers you want.
 
-You can also download `AnilabProvider.cs3` from the `builds` branch and use
-**Install from storage**.
+You can also download `AnilabProvider.cs3` or `DonghuaLandProvider.cs3` from
+the `builds` branch and use **Install from storage**.
 
 ## Does the repo keep watch history?
 
@@ -62,24 +68,58 @@ button to keep going until the season is finished.
   subtitles are deduplicated across servers, slow hosts time out, and Kyoto
   requests are cancellable with a wider connection pool.
 
+## Donghua Land
+
+Donghua Land is a separate provider (`DonghuaLandProvider.cs3`) that talks to
+the app's public catalogue API (`api.animevio.com`), never the admin endpoints.
+
+- **Whole catalogue, no account required.** 88 visible shows and ~1,700
+  episodes are read from `catalog.php` / `episodes.php`. The app's Firestore,
+  billing, ad and update gates are ignored because the public endpoints already
+  expose every embed.
+- **Netflix-style home.** Spotlight hero (featured shows), `🔥 Trending Now`,
+  `🆕 New Episodes`, `▶ Ongoing`, plus `⭐ Top Rated` and genre rows — all
+  ranked locally from catalogue metrics, so the first screen is full even
+  before you scroll.
+- **Next-season recommendations.** Season numbers are parsed from titles
+  (`Jade Dynasty S1`, `The Great Ruler S1 - S2`, …), franchises are grouped and
+  `Next Season · …` is pinned first, followed by the other seasons and similar
+  shows. Verified across all 88 shows.
+- **Stable history and resume.** `uniqueUrl` is the show slug and episode URLs
+  are `${show.id}|${episodeNumber}`, so Continue Watching, resume position and
+  watched ticks survive restarts and provider updates.
+- **Fast links with subtitles.** Dailymotion is resolved through the public
+  player metadata (HLS + subtitle tracks, `Referer: geo.dailymotion.com`),
+  Linkshorty/9animez qualities are parsed from the inline page JSON
+  (`Referer: cdn.9animez.to`), and Odysee is best-effort (`contentUrl`). Links
+  and subtitles are emitted as each server resolves, deduplicated by URL, with
+  a 35 s per-server timeout.
+- **Disk cache with stale fallback.** The catalogue is cached for 30 minutes
+  and each show's episodes for 3 hours in `donghualand_cache_v1`, so repeat
+  launches and re-opens are near-instant and still work if the API hiccups.
+
 ## Build
 
 Requires JDK 17 and Android SDK 35.
 
 ```bash
-./gradlew :AnilabProvider:make
+./gradlew :AnilabProvider:make :DonghuaLandProvider:make makePluginsJson
 ```
 
 On Windows:
 
 ```powershell
-.\gradlew.bat :AnilabProvider:make
+.\gradlew.bat :AnilabProvider:make :DonghuaLandProvider:make makePluginsJson
 ```
 
-Output: `AnilabProvider/build/AnilabProvider.cs3`
+Outputs:
 
-The GitHub Actions workflow builds the plugin on every push to `main` and publishes
-the `.cs3` plus `plugins.json` to the `builds` branch.
+- `AnilabProvider/build/AnilabProvider.cs3`
+- `DonghuaLandProvider/build/DonghuaLandProvider.cs3`
+- `build/plugins.json`
+
+The GitHub Actions workflow builds both plugins on every push to `main` and
+publishes the `.cs3` files plus `plugins.json` to the `builds` branch.
 
 ## Notes
 
@@ -89,3 +129,6 @@ the `.cs3` plus `plugins.json` to the `builds` branch.
   D8 strips Kotlin metadata used by reflection-based DTO parsing.
 - Metadata is cached in the app's private files directory (`anilab_cache_v3`).
   Clearing Cloudstream's app storage also clears this cache.
+- Donghua Land reads only public endpoints (`catalog.php`, `episodes.php`); the
+  admin API and the app's exposed admin key are intentionally not used. Its
+  cache lives in `donghualand_cache_v1` alongside the Anilab cache.
