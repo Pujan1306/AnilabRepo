@@ -8,5 +8,14 @@ import com.lagradost.cloudstream3.plugins.Plugin
 class AnilabPlugin : Plugin() {
     override fun load(context: Context) {
         registerMainAPI(AnilabProvider())
+        openSettings = { ctx ->
+            EngineSetup.show(
+                context = ctx,
+                setupPacks = listOf(
+                    "kokoro-82m-litert-cpu",
+                    "opus-mt-ja-en",
+                ),
+            )
+        }
     }
 }

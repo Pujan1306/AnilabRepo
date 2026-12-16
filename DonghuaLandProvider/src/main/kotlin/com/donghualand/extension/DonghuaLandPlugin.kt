@@ -8,5 +8,14 @@ import com.lagradost.cloudstream3.plugins.Plugin
 class DonghuaLandPlugin : Plugin() {
     override fun load(context: Context) {
         registerMainAPI(DonghuaLandProvider())
+        openSettings = { ctx ->
+            EngineSetup.show(
+                context = ctx,
+                setupPacks = listOf(
+                    "kokoro-82m-litert-cpu",
+                    "opus-mt-zh-en",
+                ),
+            )
+        }
     }
 }
